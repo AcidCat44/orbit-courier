@@ -1,24 +1,29 @@
 # Orbit Mind
 
-A small, trainable neural word AI built with plain HTML, CSS and JavaScript. No API key, server or external library is required.
+A browser-based neural word AI built with HTML, CSS and JavaScript. The model trains locally from the editable starter vocabulary in [Pre-set memory.txt](Pre-set%20memory.txt) and your own examples.
 
-## Run
+## Website
 
-Download `index.html` and open it in a modern browser.
+The site is published with GitHub Pages at https://acidcat44.github.io/orbit-courier/ . Pages deploys the root of the main branch.
 
-## Teach and ask
+## Run locally
 
-1. Enter a word, its meaning and optional example queries in **Teach a meaning**.
-2. Select **Teach & train**.
-3. Ask about the word in the chat. For example, teach `nebula` as `a cloud of gas and dust in space` and add `space cloud` as an example query.
-4. Ask `What does nebula mean?` or `space cloud`.
+Keep index.html and Pre-set memory.txt together. Serve the folder with a local HTTP server to load the text file automatically. For example, with Python installed, run `python -m http.server 8000` in the folder and open http://localhost:8000/ .
 
-Teaching an existing word replaces its definition and examples. Memory is saved in browser local storage. Export and import JSON to move it between browsers.
+You can also open index.html directly and use **Choose memory file** to select Pre-set memory.txt when prompted. Browsers normally block fetching local files directly.
 
-## How the AI works
+## Teach the AI
 
-The app trains a small neural network with a hidden layer using backpropagation. It hashes word and character features into a fixed-size input vector and learns to classify queries into taught words. Answers come from the definitions you provide. The network has no pretrained knowledge and does not generate new definitions. Scores are model outputs and may be unreliable, especially with little training data.
+Ask about a starter word such as **nebula**, or enter a new word, meaning and optional example queries in **Teach a meaning**. Select an entry in the memory library to edit it. Changes are saved in browser local storage. Export and import changes as JSON to move them between browsers. Reset to starter removes your saved changes.
 
-Everything runs locally in the browser. Clearing browser data can remove the saved memory. The Clear button removes the app's saved words.
+## Edit the starter file
 
-The repository retains the original name `orbit-courier`. The app itself is called Orbit Mind.
+Each non-comment line has this format
+
+`word | meaning | example query ; another query`
+
+Lines beginning with # are comments. The page fetches the file on startup and trains the neural classifier on the words, meanings and example queries. User entries override matching starter words in that browser.
+
+## Model limitations
+
+The neural network classifies queries into taught words. It returns stored definitions and has no pretrained language model or external AI service. Match scores are not calibrated probabilities and can be unreliable.
