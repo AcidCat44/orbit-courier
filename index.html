@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Mind — Word AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#e8ecff;font:15px/1.5 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;background:#8074ff;color:#10102b;font-weight:700;padding:10px 16px}button:hover{filter:brightness(1.15)}button:disabled{opacity:.55;cursor:wait}input,textarea{width:100%;background:#0d1427;border:1px solid #36415f;border-radius:10px;color:inherit;padding:11px;outline:none}input:focus,textarea:focus{border-color:#9c93ff}main{max-width:1100px;margin:auto;padding:28px 20px}header{display:flex;align-items:center;gap:16px;margin-bottom:24px}.orb{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 30% 28%,#c8f8ff,#69aaff 28%,#7354ef 60%,#33226d);box-shadow:0 0 30px #715dff66;flex:none}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-1.8px;line-height:1.1}.sub{color:#9caacb}.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.panel{background:#151d33;border:1px solid #293653;border-radius:18px;overflow:hidden}.pad{padding:20px}.head{border-bottom:1px solid #293653;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px}.tag{font-size:12px;color:#92e8ce;background:#163b39;border:1px solid #25554a;border-radius:20px;padding:4px 10px}.chat{height:390px;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}.bubble{max-width:92%;padding:11px 14px;border-radius:14px;background:#222d49;white-space:pre-wrap;overflow-wrap:anywhere}.me{align-self:flex-end;background:#403b81}.meta{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#aebbe0;margin-bottom:4px}.compose{display:flex;gap:8px;padding:14px;border-top:1px solid #293653}.compose input{min-width:0}.field{margin:12px 0}label{display:block;color:#bfc9e7;font-size:13px;margin-bottom:5px}.secondary{background:#26324e;color:#dfe6ff}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.small{font-size:12px;padding:7px 10px}.words{margin-top:16px;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}.entry{background:#10182c;border:1px solid #2a3652;border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}.entry strong{color:#b9b2ff}.entry p{font-size:13px;color:#bdc8e4}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.stat{background:#10182c;border-radius:10px;padding:8px 12px;flex:1;min-width:70px}.stat b{display:block;font-size:20px;color:#b7b0ff}.hint{font-size:13px;color:#9caacb;margin-top:8px}.danger{color:#ffc2c2}.foot{margin-top:16px;color:#8998bc;font-size:12px}@media(max-width:720px){.grid{grid-template-columns:1fr}.chat{height:320px}main{padding:16px 12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="orb"></div><div><h1>Orbit Mind</h1><p class="sub">A tiny neural word AI · runs in your browser</p></div></header>
+<div class="grid">
+<section class="panel">
+<div class="head"><h2>Talk to AI</h2><span class="tag" id="status">Ready</span></div>
+<div class="chat" id="chat" role="log" aria-live="polite"></div>
+<form class="compose" id="askForm"><input id="ask" placeholder="Ask about a word…" maxlength="240" required autocomplete="off"><button>Send</button></form>
+</section>
+<section class="panel pad">
+<h2>Teach a meaning</h2>
+<p class="hint">Give the neural network a word, its meaning, and optional ways you might ask about it.</p>
+<form id="teachForm">
+<div class="field"><label for="word">Word</label><input id="word" maxlength="60" placeholder="e.g. nebula" required></div>
+<div class="field"><label for="meaning">Meaning</label><textarea id="meaning" rows="3" maxlength="600" placeholder="A cloud of gas and dust in space" required></textarea></div>
+<div class="field"><label for="examples">Example queries, one per line</label><textarea id="examples" rows="3" maxlength="600" placeholder="space cloud&#10;cloud of dust in space"></textarea></div>
+<button id="train">Teach &amp; train</button>
+</form>
+<div class="stats"><div class="stat"><b id="count">0</b><span class="hint">Words</span></div><div class="stat"><b id="samples">0</b><span class="hint">Examples</span></div></div>
+<h2>Memory</h2><div class="words" id="words"></div>
+<div class="actions"><button class="secondary small" id="export">Export</button><button class="secondary small" id="import">Import</button><button class="secondary small danger" id="reset">Clear</button></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+</section>
+</div>
+<p class="foot">A small supervised neural classifier learns from your examples. Answers use the meanings you taught it. Memory stays in this browser on this device.</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='orbit-mind-v1', D=128, H=24;
+let memory=[], model=null;
+const clean=s=>String(s).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim();
+function tokens(s){
+ return clean(s).replace(/^(what does |what is |what are |define |meaning of |tell me about )/,'').replace(/ (mean|means|meaning)$/,'').trim();
+}
+function features(s){
+ s=tokens(s);const x=new Float64Array(D);
+ function add(t){let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);x[(h>>>0)%D]+=1}
+ for(const w of s.split(' ').filter(Boolean)){add('w:'+w);const p='^'+w+'$';for(let n=2;n<=4;n++)for(let i=0;i+n<=p.length;i++)add('g:'+p.slice(i,i+n))}
+ const norm=Math.sqrt(x.reduce((a,b)=>a+b*b,0))||1;return x.map(v=>v/norm);
+}
+function train(){
+ if(!memory.length){model=null;return}
+ let seed=7349;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const K=memory.length;
+ const matrix=(a,b)=>Array.from({length:a},()=>Float64Array.from({length:b},()=> (rand()-.5)*.35));
+ const W=matrix(H,D), V=matrix(K,H), b=new Float64Array(H), c=new Float64Array(K);
+ const data=memory.flatMap((m,k)=>[m.word,...m.examples].map(s=>({x:features(s),k})));
+ function forward(x){
+  const h=Float64Array.from(b,(v,j)=>{for(let i=0;i<D;i++)v+=W[j][i]*x[i];return Math.tanh(v)});
+  const z=Float64Array.from(c,(v,k)=>{for(let j=0;j<H;j++)v+=V[k][j]*h[j];return v});
+  const max=Math.max(...z);let sum=0;for(let k=0;k<K;k++){z[k]=Math.exp(z[k]-max);sum+=z[k]}for(let k=0;k<K;k++)z[k]/=sum;
+  return {h,p:z};
+ }
+ for(let epoch=0;epoch<110;epoch++){
+  for(let i=data.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[data[i],data[j]]=[data[j],data[i]]}
+  const lr=.12/(1+epoch/100);
+  for(const {x,k:label} of data){
+   const {h,p}=forward(x);p[label]-=1;
+   const dh=new Float64Array(H);
+   for(let k=0;k<K;k++)for(let j=0;j<H;j++)dh[j]+=V[k][j]*p[k];
+   for(let k=0;k<K;k++){c[k]-=lr*p[k];for(let j=0;j<H;j++)V[k][j]-=lr*p[k]*h[j]}
+   for(let j=0;j<H;j++){const d=dh[j]*(1-h[j]*h[j]);b[j]-=lr*d;for(let i=0;i<D;i++)W[j][i]-=lr*d*x[i]}
+  }
+ }
+ model={predict:s=>Array.from(forward(features(s)).p)};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(memory))}catch(e){say('AI','Browser storage is unavailable. Export your memory to keep it.')}}
+function say(who,message){
+ const box=document.createElement('div');box.className='bubble'+(who==='You'?' me':'');
+ const label=document.createElement('div');label.className='meta';label.textContent=who;
+ const body=document.createElement('div');body.textContent=message;box.append(label,body);$('chat').append(box);$('chat').scrollTop=$('chat').scrollHeight;
+}
+function render(){
+ $('count').textContent=memory.length;
+ $('samples').textContent=memory.reduce((n,m)=>n+1+m.examples.length,0);
+ $('words').replaceChildren();
+ if(!memory.length){const p=document.createElement('p');p.className='hint';p.textContent='No words yet. Teach your first word above.';$('words').append(p)}
+ for(const m of memory){const el=document.createElement('div');el.className='entry';const title=document.createElement('strong');title.textContent=m.word;const desc=document.createElement('p');desc.textContent=m.meaning;el.append(title,desc);$('words').append(el)}
+}
+function rebuild(){ $('status').textContent='Training…';train();save();render();$('status').textContent=memory.length?'Model ready':'Ready';}
+$('teachForm').addEventListener('submit',e=>{
+ e.preventDefault();const word=clean($('word').value),meaning=$('meaning').value.trim();
+ const examples=[...new Set($('examples').value.split('\n').map(s=>s.trim()).filter(Boolean))].slice(0,8);
+ if(!word||!meaning)return;
+ const old=memory.findIndex(m=>m.word===word);
+ if(old<0&&memory.length>=60){say('AI','Memory limit reached (60 words). Export or clear memory first.');return}
+ const item={word,meaning,examples};if(old>=0)memory[old]=item;else memory.push(item);
+ rebuild();say('AI','Trained on “'+word+'”. Ask me about it.');$('teachForm').reset();
+});
+$('askForm').addEventListener('submit',e=>{
+ e.preventDefault();const q=$('ask').value.trim();if(!q)return;$('ask').value='';say('You',q);
+ if(!model){say('AI','Teach me a word and meaning first.');return}
+ const query=tokens(q), exact=memory.find(m=>m.word===query);
+ if(exact){say('AI',exact.word+' — '+exact.meaning);return}
+ const scores=model.predict(q), ranks=scores.map((p,i)=>({p,i})).sort((a,b)=>b.p-a.p);
+ const best=ranks[0], second=ranks[1]?.p||0;
+ if(best.p<.55||best.p-second<.18||!features(q).some(v=>v>0)){
+  say('AI','I am unsure what you mean. Teach this phrasing as an example for a word.');return
+ }
+ const m=memory[best.i];say('AI','I think you mean “'+m.word+'”.\n'+m.meaning+' \nModel score: '+Math.round(best.p*100)+'%');
+});
+$('export').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([JSON.stringify(memory,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='orbit-mind-memory.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('import').onclick=()=>$('file').click();
+function validate(raw){
+ if(!Array.isArray(raw)||raw.length>60)throw Error('Invalid memory');
+ const seen=new Set();
+ return raw.map(m=>{
+  if(!m||typeof m.word!=='string'||typeof m.meaning!=='string'||!Array.isArray(m.examples)||m.examples.some(x=>typeof x!=='string'))throw Error('Invalid entry');
+  const word=clean(m.word).slice(0,60), meaning=m.meaning.trim().slice(0,600);
+  if(!word||!meaning||seen.has(word))throw Error('Invalid word');seen.add(word);
+  return {word,meaning,examples:m.examples.slice(0,8).map(x=>x.slice(0,120)).filter(Boolean)};
+ });
+}
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f)return;
+ try{if(f.size>1000000)throw Error();const incoming=validate(JSON.parse(await f.text()));
+ if(confirm('Replace current memory with imported words?')){memory=incoming;rebuild();say('AI','Memory imported and model retrained.')}}
+ catch(e){say('AI','Could not import that memory file.')}finally{$('file').value=''}
+};
+$('reset').onclick=()=>{if(confirm('Clear all learned words from this browser?')){memory=[];rebuild();say('AI','Memory cleared. Teach me a new word.')}};
+try{const stored=localStorage.getItem(KEY);if(stored)memory=validate(JSON.parse(stored))}catch(e){memory=[]}
+train();render();$('status').textContent=memory.length?'Model ready':'Ready';
+say('AI','Hello! Teach me a word and its meaning, then ask me about it. You can also give me example questions to learn different ways of asking.');
+</script>
+</body>
+</html>
