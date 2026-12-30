@@ -1,0 +1,35 @@
+# Orbit Mind starter memory
+# Format: word | meaning | example query ; another query
+# Edit this file to change the starter knowledge. One entry per line.
+hello | A greeting used when meeting or addressing someone. | hi ; greeting
+curious | Eager to learn or discover something. | wanting to know ; eager to learn
+brave | Willing to face danger or difficulty despite fear. | courageous ; facing fear
+calm | A peaceful state without much worry or excitement. | relaxed ; peaceful
+creative | Able to produce original ideas or make new things. | imaginative ; making original ideas
+orbit | The curved path of an object around another object due to gravity. | path around a planet ; gravitational path
+gravity | The attraction between objects that have mass. | force pulling objects together ; attraction of mass
+nebula | A cloud of gas and dust in space. | space cloud ; gas and dust in space
+galaxy | A large collection of stars, gas and dust held together by gravity. | group of stars ; milky way type system
+planet | A large, nearly round object that orbits a star. | world orbiting a star ; earth is one
+star | A luminous ball of hot gas held together by gravity. | shining object in space ; the sun
+comet | An icy object that can develop a glowing tail near the Sun. | icy space object ; object with a glowing tail
+light | Electromagnetic radiation visible to the human eye. | what lets us see ; visible radiation
+sound | Vibrations that travel through a medium such as air. | vibrations in air ; something you hear
+energy | The capacity to do work or cause change. | capacity for change ; ability to do work
+water | A substance made of hydrogen and oxygen with the formula H2O. | liquid H2O ; what we drink
+forest | A large area covered mainly by trees. | woodland ; place full of trees
+ocean | A vast body of salt water covering much of Earth. | large saltwater body ; open sea
+river | A natural stream of water flowing across land. | flowing waterway ; stream across land
+mountain | A large natural elevation of the land. | tall landform ; rocky peak
+algorithm | A sequence of steps for solving a problem or completing a task. | problem solving steps ; step by step procedure
+code | Instructions written in a programming language for a computer. | computer instructions ; program source
+computer | A device that processes data according to instructions. | machine that runs programs ; data processing device
+memory | Stored information that can be retrieved later. | remembering information ; stored knowledge
+network | A set of connected nodes that can exchange information. | connected devices ; linked nodes
+neural | Relating to nerve cells or artificial networks inspired by them. | related to neurons ; nerve cell related
+learn | To gain knowledge or skill through study, practice or experience. | acquire knowledge ; gain a skill
+question | A sentence or expression used to ask for information. | request for information ; something to answer
+idea | A thought or suggestion about something. | a thought ; a suggestion
+pattern | A repeated or recognizable arrangement. | repeated structure ; recognizable arrangement
+friend | A person with whom someone has a bond of mutual affection. | someone you trust ; companion
+music | Sound organized in time through elements such as rhythm and pitch. | organized sound ; rhythm and melody
